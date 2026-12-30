@@ -50,7 +50,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .tier{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:6px;color:#fff}
 .card textarea{min-height:56px;font-size:14px;margin-top:6px}
 .why{font-size:13px;margin-top:4px}
-.empty{color:var(--mut);padding:20px 0}
+.empty{color:var(--mut);padding:20px 0}.grp{margin:16px 0 8px;font-size:15px;color:#14213d;border-bottom:2px solid #d4af37;padding-bottom:4px}
 .note{font-size:13px;color:var(--mut)}
 #msg{font-size:14px;font-weight:600}
 details summary{cursor:pointer;font-weight:600;font-size:14px;margin-top:10px}
@@ -175,12 +175,12 @@ function match(c){
   out.push({p,sc,t,cond,ov,nk,grant});
  }
  const ord={T:0,S:1,B:2,J:3};
- out.sort((a,b)=>ord[a.t]-ord[b.t]||b.sc-a.sc||(b.grant-a.grant));
+ out.sort((a,b)=>(b.grant-a.grant)||ord[a.t]-ord[b.t]||b.sc-a.sc);
  return out;
 }
 function kegunaan(r,c){const u=r.ov.map(k=>USE[k]);const nm=c.nm||'klien';return (u.length?u.join(', ')+'. ':'')+(r.p.obj||'').replace(/\.$/,'')+'.'}
 function run(){const c=cur();save();RES=match(c);edits={};picked=new Set();
- let n=0;for(const r of RES){if((r.t==='T'||r.t==='S'||r.t==='B')&&n<12){picked.add(r.p.ID);n++}}
+ {const ok=r=>r.t==='T'||r.t==='S'||r.t==='B';const g=RES.filter(r=>ok(r)&&r.grant),l=RES.filter(r=>ok(r)&&!r.grant);const ng=Math.max(8,12-l.length),gg=g.slice(0,ng);[...gg,...l.slice(0,12-gg.length)].forEach(r=>picked.add(r.p.ID))}
  filt='all';render()}
 function render(){const c=cur();
  $('rt').textContent='Senarai dana berpotensi: '+(c.nm||'klien');
@@ -189,8 +189,8 @@ function render(){const c=cur();
  const nk=[...new Set(RES.map(r=>r.nk))];
  $('tabs').innerHTML=[['all','Semua'],...Object.entries(TIER).map(([k,[l]])=>[k,l]),...nk.map(k=>['n:'+k,NICHE[k]])].map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${filt===k}">${esc(l)}</button>`).join('');
  const rows=RES.filter(r=>filt==='all'||r.t===filt||filt==='n:'+r.nk);
- $('list').innerHTML=rows.length?rows.map(r=>{const p=r.p,[tl,tc]=TIER[r.t];const tags=(p.niche==='*'?['*']:sp(p.niche)).map(k=>`<span class="tag" style="background:${NCOL[k]}">${esc(NICHE[k]||k)}</span>`).join('');
-  return `<div class="card" style="--nc:${NBOR[r.nk]}"><input type="checkbox" data-id="${p.ID}" ${picked.has(p.ID)?'checked':''} aria-label="Masukkan dalam PDF"><div>
+ let lastG=null;$('list').innerHTML=rows.length?rows.map(r=>{const gh=r.grant!==lastG?(lastG=r.grant,`<h3 class="grp">${r.grant?'Geran, geran padanan & hybrid':'Pembiayaan & sokongan lain'} (${rows.filter(x=>x.grant===r.grant).length})</h3>`):'';const p=r.p,[tl,tc]=TIER[r.t];const tags=(p.niche==='*'?['*']:sp(p.niche)).map(k=>`<span class="tag" style="background:${NCOL[k]}">${esc(NICHE[k]||k)}</span>`).join('');
+  return gh+`<div class="card" style="--nc:${NBOR[r.nk]}"><input type="checkbox" data-id="${p.ID}" ${picked.has(p.ID)?'checked':''} aria-label="Masukkan dalam PDF"><div>
   <h3>${esc(p.prog)}</h3><div class="meta">${esc(p.ag)} · ${esc(p.jenis)} · ${esc(p.aktif)}${p.ok?'':' · data 2026, sahkan'}</div>
   <div><span class="tier" style="background:${tc}">${tl}</span> ${tags}</div>
   <div class="why"><b>${esc(p.nilai)}</b>${r.cond.length?'<br>Syarat: '+esc(r.cond.join('; ')):''}${r.t==='J'?'<br>Saiz syarikat belum sepadan: sesuai apabila syarikat membesar.':''}</div>
@@ -250,13 +250,13 @@ function buildPDF(){
  doc.setFontSize(8.5);doc.setFont('helvetica','bold');doc.setTextColor(...NAVY);doc.text('Tahap padanan',M,y);y+=2;
  let x=M;for(const k of ['T','S','B','J']){const [l,col]=TIER[k];doc.setFillColor(...hex(col));doc.roundedRect(x,y,30,6,1,1,'F');doc.setTextColor(255,255,255);doc.setFontSize(8);doc.text(l,x+15,y+4.1,{align:'center'});x+=33}
  y+=10;
- const body=L.map((r,i)=>[String(i+1),lat(r.p.prog),lat(r.p.ag),lat(r.p.nilai+(r.cond.length?'\nSyarat: '+r.cond.join('; '):'')),lat(r.keg),'']);
+ const RL=[],body=[];let gi=null,bn=0;for(const r of L){if(r.grant!==gi){gi=r.grant;const nG=L.filter(x=>x.grant===gi).length;RL.push(null);body.push([{content:lat((gi?'A. '+'Geran, geran padanan & hybrid':'B. '+'Pembiayaan & sokongan lain')+' ('+nG+')'),colSpan:6,styles:{fillColor:gi?[226,242,231]:[232,238,248],textColor:NAVY,fontStyle:'bold',fontSize:9}}])}bn++;RL.push(r);body.push([String(bn),lat(r.p.prog),lat(r.p.ag),lat(r.p.nilai+(r.cond.length?'\nSyarat: '+r.cond.join('; '):'')),lat(r.keg),''])}
  doc.autoTable({startY:y,rowPageBreak:'avoid',margin:{left:M,right:M,bottom:18,top:14},head:[['Bil.','Dana / Skim','Agensi','Jumlah / Ciri utama','Kegunaan untuk '+lat(c.nm||'klien'),'Padanan']],body,
   headStyles:{fillColor:NAVY,textColor:255,fontSize:8.5,valign:'middle'},styles:{fontSize:8,cellPadding:2.2,textColor:[30,40,60],valign:'top',lineColor:[225,229,238],lineWidth:.2},
   alternateRowStyles:{fillColor:[250,247,240]},
   columnStyles:{0:{cellWidth:9,halign:'center'},1:{cellWidth:36,fontStyle:'bold',textColor:NAVY},2:{cellWidth:24},3:{cellWidth:43},4:{cellWidth:44},5:{cellWidth:26}},
-  didParseCell:d=>{if(d.section==='body'&&d.column.index===1){d.cell.text=[...d.cell.text,'',' ']}},
-  didDrawCell:d=>{if(d.section!=="body")return;const r=L[d.row.index];if(!r)return;
+  didParseCell:d=>{if(d.section==='body'&&d.column.index===1&&RL[d.row.index]){d.cell.text=[...d.cell.text,'',' ']}},
+  didDrawCell:d=>{if(d.section!=="body")return;const r=RL[d.row.index];if(!r)return;
    if(d.column.index===5){const [l,col]=TIER[r.t];doc.setFillColor(...hex(col));const bw=22,bx=d.cell.x+(d.cell.width-bw)/2,by=d.cell.y+3;doc.roundedRect(bx,by,bw,6,1,1,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.text(l,bx+bw/2,by+4.1,{align:'center'})}
    if(d.column.index===1){const k=r.nk,l=lat(NICHE[k]||k);doc.setFont('helvetica','bold');doc.setFontSize(6.5);const tw=doc.getTextWidth(l)+4;const bx=d.cell.x+2.2,by=d.cell.y+d.cell.height-6.2;doc.setFillColor(...hex(NCOL[k]));doc.setDrawColor(...hex(NBOR[k]));doc.setLineWidth(.3);doc.roundedRect(bx,by,Math.min(tw,d.cell.width-4),4.4,1.2,1.2,'FD');doc.setTextColor(30,40,60);doc.text(l,bx+2,by+3.1)}}});
  y=doc.lastAutoTable.finalY+8;
