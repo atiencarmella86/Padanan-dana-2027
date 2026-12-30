@@ -87,8 +87,8 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;margin-top:10px}
 <h2 id="rt">Senarai dana berpotensi</h2>
 <div class="sum" id="sum"></div>
 <div class="tabs chips" id="tabs"></div>
-<div class="bar" style="margin-top:0"><button class="btn g" id="pdf">Muat turun PDF</button><button class="btn o" id="cp">Salin senarai</button><span id="msg" role="status"></span></div>
-<p class="note">Tanda kotak untuk masukkan dalam PDF (maks. 20). Teks "Kegunaan" boleh diubah sebelum muat turun.</p>
+<div class="bar" style="margin-top:0"><button class="btn g" id="pdf">Muat turun PDF</button><button class="btn o" id="pall" type="button">Pilih semua</button><button class="btn o" id="pnone" type="button">Kosongkan</button><button class="btn o" id="cp">Salin senarai</button><span id="msg" role="status"></span></div>
+<p class="note">Tanda kotak untuk masukkan dalam PDF, atau tekan Pilih semua untuk tandakan semua dana dalam tab yang sedang dibuka. Teks "Kegunaan" boleh diubah sebelum muat turun.</p>
 <div id="list"></div>
 </section>
 </main>
@@ -202,7 +202,9 @@ $('go').addEventListener('click',()=>{run();if(innerWidth<960)$('r').scrollIntoV
 $('clr').addEventListener('click',()=>{load({ent:'S',sz:'KC',kaum:'Bumiputera',st:'Terengganu',lok:'TP',sta:DEF.sta,by:DEF.by,pg:true});RES=[];render();save()});
 $('wipe').addEventListener('click',()=>{try{localStorage.removeItem('pdb27')}catch(e){}load({ent:'S',sz:'KC',kaum:'Bumiputera',st:'Terengganu',lok:'TP',sta:DEF.sta,by:DEF.by,pg:true});RES=[];render();msg('Data klien dipadam dari peranti ini.')});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;render()});
-$('list').addEventListener('change',e=>{const id=e.target.dataset.id;if(id){const n=+id;if(e.target.checked){if(picked.size>=20){e.target.checked=false;msg('Maksimum 20 dana dalam PDF.');return}picked.add(n)}else picked.delete(n);render()}});
+$('pall').addEventListener('click',()=>{const rows=RES.filter(r=>filt==='all'||r.t===filt||filt==='n:'+r.nk);if(!rows.length){msg('Tekan Cari padanan dahulu.');return}rows.forEach(r=>picked.add(r.p.ID));render();msg(picked.size+' dana dipilih untuk PDF.')});
+$('pnone').addEventListener('click',()=>{picked=new Set();render();msg('Semua tanda dibuang.')});
+$('list').addEventListener('change',e=>{const id=e.target.dataset.id;if(id){const n=+id;if(e.target.checked){picked.add(n)}else picked.delete(n);render()}});
 $('list').addEventListener('input',e=>{const id=e.target.dataset.e;if(id)edits[+id]=e.target.value});
 function msg(t){$('msg').textContent=t;clearTimeout(msg.t);msg.t=setTimeout(()=>$('msg').textContent='',6000)}
 function chosen(){const c=cur();return RES.filter(r=>picked.has(r.p.ID)).map(r=>({...r,keg:edits[r.p.ID]??kegunaan(r,c)}))}
